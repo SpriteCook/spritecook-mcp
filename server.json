@@ -2,16 +2,20 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.spritecook/generate",
   "title": "SpriteCook",
-  "description": "Generate, use saved presets, import, clean up backgrounds, organize, inspect, and animate game sprites and assets for game development.",
+  "description": "Generate and animate pixel art and HD 2D game assets: sprites, characters, tilesets and UI.",
   "repository": {
     "url": "https://github.com/SpriteCook/spritecook-mcp",
     "source": "github"
   },
-  "version": "0.2.18",
+  "version": "0.2.19",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://api.spritecook.ai/mcp",
+      "url": "https://mcp.spritecook.ai/mcp/oauth"
+    },
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.spritecook.ai/mcp",
       "headers": [
         {
           "name": "Authorization",
