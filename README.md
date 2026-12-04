@@ -10,8 +10,8 @@ npx spritecook-mcp setup
 
 This will:
 
-1. **Detect** your installed AI clients, including Grok Build and Antigravity
-2. **Authenticate** with an API key where required; Grok Build and Antigravity use host-managed OAuth
+1. **Detect** your installed AI clients, including Claude Code, Grok Build and Antigravity
+2. **Authenticate** with an API key where required. Claude Code, Grok Build and Antigravity sign in through the browser instead
 3. **Configure** MCP connections automatically
 4. **Install** an optional agent skill for smarter AI integration
 
@@ -68,6 +68,16 @@ If you prefer to configure manually, add this to your editor's MCP config:
 }
 ```
 
+**Claude Code**: the easiest route is the [SpriteCook plugin for Claude](https://github.com/SpriteCook/claude-plugin), which bundles the MCP server and the skills. To add only the MCP server, run:
+
+```bash
+claude mcp add --transport http --scope user spritecook https://mcp.spritecook.ai/mcp/claude
+```
+
+Then type `/mcp` in Claude Code, select `spritecook` and choose **Authenticate**. Claude Code opens SpriteCook sign-in in your browser and refreshes the sign-in itself, so there is no API key to paste. Setup writes the same entry to `~/.claude.json`. It also removes older SpriteCook entries that point at `https://api.spritecook.ai/mcp` without an API key, since those can't sign in.
+
+`https://api.spritecook.ai/mcp` only accepts API keys. Keep using it with an `Authorization: Bearer sc_live_...` header if you already do.
+
 **Grok Build** (`.grok/config.toml` or `~/.grok/config.toml`):
 
 ```toml
@@ -92,6 +102,7 @@ Then sign in once. In the app or editor, open **Customizations > Installed** and
 ## Environment Variables
 
 - `SPRITECOOK_API_URL` - Override the API base URL (for local development)
+- `SPRITECOOK_MCP_URL` - Override the base URL used for browser sign-in endpoints such as Claude Code's `/mcp/claude` (defaults to `SPRITECOOK_API_URL` when set, otherwise `https://mcp.spritecook.ai`)
 
 ## Links
 

@@ -1,6 +1,6 @@
 {
   "name": "spritecook-mcp",
-  "version": "0.2.18",
+  "version": "0.2.19",
   "mcpName": "ai.spritecook/generate",
   "description": "SpriteCook MCP Server - Connect Cursor, VS Code, Claude, Codex, Grok Build, Antigravity, and other AI agents to SpriteCook for game asset generation and animation.",
   "keywords": [

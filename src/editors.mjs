@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { success, warn, info } from './ui.mjs';
-import { getMcpOAuthUrl, getMcpUrl } from './config.mjs';
+import { getClaudeCodeMcpUrl, getMcpOAuthUrl, getMcpUrl } from './config.mjs';
 import {
   getAntigravityMcpConfigPaths,
   getAntigravityPluginDir,
@@ -214,6 +214,8 @@ export function detectEditors() {
   // ── Claude Code ─────────────────────────────────────────────
   // MCP servers are always stored in ~/.claude.json (not ~/.claude/settings.json).
   // Detection: check both files, but always write MCP config to ~/.claude.json.
+  // Claude Code owns the OAuth browser sign-in and token refresh, so no API
+  // key is written.
   const claudeCodeMcpPath = join(home, '.claude.json');
   const claudeCodeSettingsPath = join(home, '.claude', 'settings.json');
   const claudeCodeDetected = existsSync(claudeCodeMcpPath) || existsSync(claudeCodeSettingsPath);
@@ -222,8 +224,9 @@ export function detectEditors() {
     detected: claudeCodeDetected,
     scopes: ['global'],
     defaultScope: 'global',
+    authMode: 'oauth',
     configPath: () => claudeCodeMcpPath,
-    write: (apiKey) => writeClaudeCodeConfig(claudeCodeMcpPath, apiKey),
+    write: () => writeClaudeCodeConfig(claudeCodeMcpPath, { projectDir: cwd }),
     skillDirs: {
       project: join(cwd, '.claude', 'skills', 'spritecook'),
       global: join(home, '.claude', 'skills', 'spritecook'),
@@ -416,8 +419,60 @@ function writeClaudeDesktopConfig(configPath, apiKey) {
   writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf-8');
 }
 
-function writeClaudeCodeConfig(configPath, apiKey) {
-  const mcpUrl = getMcpUrl();
+/**
+ * True for the API-key-only SpriteCook endpoint (`/mcp`), on either host.
+ * The OAuth endpoints live under `/mcp/<client>` and are not matched.
+ */
+export function isSpriteCookApiKeyMcpUrl(url) {
+  if (typeof url !== 'string') return false;
+  let parsed;
+  try { parsed = new URL(url); } catch { return false; }
+  const hosts = new Set(['api.spritecook.ai', 'mcp.spritecook.ai']);
+  for (const base of [process.env.SPRITECOOK_API_URL, process.env.SPRITECOOK_MCP_URL]) {
+    if (!base) continue;
+    try { hosts.add(new URL(base).host); } catch { /* ignore */ }
+  }
+  return hosts.has(parsed.host) && (parsed.pathname === '/mcp' || parsed.pathname === '/mcp/');
+}
+
+function hasAuthorizationHeader(server) {
+  const headers = server?.headers;
+  if (!headers || typeof headers !== 'object') return false;
+  return Object.entries(headers).some(
+    ([name, value]) => name.toLowerCase() === 'authorization' && typeof value === 'string' && value.trim(),
+  );
+}
+
+function normalizeProjectKey(path) {
+  return String(path).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+}
+
+/**
+ * Remove SpriteCook entries that point at the API-key endpoint without an
+ * API key. `/mcp` only accepts API keys, so those entries cannot sign in.
+ * Entries that carry an API key keep working and are left alone.
+ */
+function removeBrokenSpriteCookServers(servers, keep) {
+  const removed = [];
+  if (!servers || typeof servers !== 'object') return removed;
+  for (const [name, server] of Object.entries(servers)) {
+    if (name === keep) continue;
+    if (isSpriteCookApiKeyMcpUrl(server?.url) && !hasAuthorizationHeader(server)) {
+      delete servers[name];
+      removed.push(name);
+    }
+  }
+  return removed;
+}
+
+/**
+ * Write the SpriteCook server into Claude Code's ~/.claude.json (user scope).
+ *
+ * Uses the Claude Code sign-in endpoint with no Authorization header. Claude
+ * Code handles browser sign-in and keeps the session refreshed itself.
+ */
+export function writeClaudeCodeConfig(configPath, { projectDir } = {}) {
+  const mcpUrl = getClaudeCodeMcpUrl();
 
   let config = {};
   if (existsSync(configPath)) {
@@ -430,11 +485,28 @@ function writeClaudeCodeConfig(configPath, apiKey) {
   config.mcpServers.spritecook = {
     type: 'http',
     url: mcpUrl,
-    headers: { Authorization: `Bearer ${apiKey}` },
   };
+
+  const removed = removeBrokenSpriteCookServers(config.mcpServers, 'spritecook');
+
+  // Local-scope servers for the current project live under projects[<dir>]
+  // and take precedence over the user-scope entry written above.
+  if (projectDir && config.projects && typeof config.projects === 'object') {
+    const wanted = normalizeProjectKey(projectDir);
+    for (const [key, project] of Object.entries(config.projects)) {
+      if (normalizeProjectKey(key) !== wanted) continue;
+      removed.push(
+        ...removeBrokenSpriteCookServers(project?.mcpServers).map((name) => `${name} (this project)`),
+      );
+    }
+  }
 
   ensureDir(join(configPath, '..'));
   writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf-8');
+
+  if (removed.length > 0) {
+    info(`Removed SpriteCook entries that could not sign in: ${removed.join(', ')}`);
+  }
 }
 
 function writeWindsurfConfig(configPath, apiKey) {

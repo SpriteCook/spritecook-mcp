@@ -136,12 +136,13 @@ export async function run() {
   const hasVSCode = configuredNames.includes('VS Code');
   const hasGrok = configuredNames.includes('Grok Build');
   const hasAntigravity = configuredNames.includes('Antigravity');
+  const hasClaudeCode = configuredNames.includes('Claude Code');
 
   console.log();
   console.log(chalk.bold.green('  Setup complete!'));
   console.log();
 
-  if (hasCursor || hasVSCode || hasGrok || hasAntigravity) {
+  if (hasCursor || hasVSCode || hasGrok || hasAntigravity || hasClaudeCode) {
     console.log(chalk.bgYellow.black.bold('  ACTION REQUIRED  '));
     console.log();
     if (hasCursor) {
@@ -167,6 +168,13 @@ export async function run() {
       console.log(chalk.white('    1. Restart Antigravity so it loads the SpriteCook plugin'));
       console.log(chalk.white('    2. App or editor: Customizations > Installed > MCP Servers > Authenticate "spritecook"'));
       console.log(chalk.white('       CLI: type /plugin, open Installed > spritecook and choose Sign in'));
+    }
+    if (hasClaudeCode) {
+      if (hasCursor || hasVSCode || hasGrok || hasAntigravity) console.log();
+      console.log(chalk.white.bold('  Claude Code:'));
+      console.log(chalk.white('    1. Restart Claude Code'));
+      console.log(chalk.white('    2. Type /mcp, select "spritecook" and choose Authenticate'));
+      console.log(chalk.white('    3. Sign in to SpriteCook in the browser window that opens'));
     }
     console.log();
     console.log(chalk.dim('  ─────────────────────────────────────────'));
