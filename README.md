@@ -1,5 +1,7 @@
 # spritecook-mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-spritecook-spritecook-mcp-933b52f2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-spritecook-spritecook-mcp-933b52f2)
+
 Connect your AI agent (Cursor, VS Code, Claude, Codex, Grok Build, Antigravity, and others) to [SpriteCook](https://spritecook.ai) for AI-powered pixel art and game asset generation.
 
 ## Quick Setup
